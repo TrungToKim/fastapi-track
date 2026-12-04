@@ -1,0 +1,33 @@
+# Secrets: never in the build context
+.env
+.env.*
+!.env.example
+
+# Built for this machine, not for the image
+.venv
+
+# Version control, caches and bytecode
+.git
+.github
+.gitignore
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+
+# Local data: uploaded images are user data, not code
+uploads
+
+# Not needed at run time
+Dockerfile
+compose.yaml
+README.md
+docs
+tests
+grader
+conftest.py
+launcher.py
+docker_rules.py
+fake_github.py
+test_*.py

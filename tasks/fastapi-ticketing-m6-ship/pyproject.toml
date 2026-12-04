@@ -1,0 +1,32 @@
+# Ticketly as its own deployable project: what the Docker image installs. You don't need to change
+# this file or uv.lock. (The tests run with the repo's own environment, from the repo folder.)
+[project]
+name = "ticketly"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic==1.20.1",
+    "asyncpg==0.32.0",
+    "cryptography==50.0.2",
+    "fastapi==0.162.7",
+    "httpx==0.28.1",
+    "pwdlib[argon2]==0.3.1",
+    "pydantic-settings==2.16.3",
+    "pyjwt[crypto]==2.15.1",
+    "python-multipart==0.0.33",
+    "sqlalchemy[asyncio]==2.1.8",
+    "uvicorn==0.54.0",
+]
+
+# Development tools: never in the production image (`uv sync --no-dev`).
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "ruff==0.17.5",
+]
+
+[tool.uv]
+# Resolve only releases published before this date, so a re-lock gives the same versions as the
+# repo's own lock (and never a release from the last few days).
+exclude-newer = "2026-11-14T00:00:00Z"

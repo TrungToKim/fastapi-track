@@ -1,0 +1,18 @@
+# Local services for tasks marked "Needs Docker: yes" and for running apps locally. Start them with
+# `docker compose up -d --wait`.
+# Its own host port (5434) so it clashes neither with a local PostgreSQL install (5432) nor with the express-track
+# Compose project (5433).
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: devtrail
+      POSTGRES_PASSWORD: devtrail
+      POSTGRES_DB: devtrail
+    ports:
+      - '127.0.0.1:5434:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U devtrail -d devtrail']
+      interval: 2s
+      timeout: 3s
+      retries: 30

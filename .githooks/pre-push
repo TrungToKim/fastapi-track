@@ -1,0 +1,9 @@
+#!/bin/sh
+# DevTrail pre-push check for Python tracks. uv runs it with the repo's Python and dependencies.
+if ! command -v uv >/dev/null 2>&1; then
+  echo "uv is not installed (or not on the PATH Git uses), so the tests can't run. Install it: https://docs.astral.sh/uv/getting-started/installation/" >&2
+  echo "Push stopped. You can still push with \`git push --no-verify\`." >&2
+  exit 1
+fi
+# --locked: never rewrite uv.lock during a push; if pyproject.toml changed, uv says to run `uv lock`.
+exec uv run --locked --quiet python "$(dirname "$0")/pre_push.py" "$@"
