@@ -5,6 +5,10 @@ Pydantic.
 from conftest import fetch, sql_error
 
 UNIQUE, CHECK, FOREIGN_KEY, NOT_NULL = "23505", "23514", "23503", "23502"
+# PostgreSQL 18 reports a delete blocked by an ON DELETE RESTRICT key as restrict_violation
+# (23001). NO ACTION keys, and older versions, report foreign_key_violation (23503). Both mean
+# the delete was refused.
+RESTRICT = "23001"
 
 
 async def _venue(db_url: str, name: str = "Blue Hall", capacity: int = 50) -> int:
@@ -79,7 +83,7 @@ async def test_a_venue_with_events_cannot_be_deleted(db_url: str) -> None:
     venue_id = await _venue(db_url)
     await _event(db_url, venue_id)
     got = await sql_error(db_url, "DELETE FROM venues WHERE id = $1", venue_id)
-    assert got == FOREIGN_KEY, f"Deleting a venue that has events must fail, got {got}"
+    assert got in (RESTRICT, FOREIGN_KEY), f"Deleting a venue that has events must fail, got {got}"
 
 
 async def test_deleting_an_event_deletes_its_seats(db_url: str) -> None:
