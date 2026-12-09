@@ -9,3 +9,6 @@ async def root() -> dict[str, str]:
 
 
 # TODO: add GET /health. It answers {"status": "ok"} and is written with `async def`.
+@app.get("/health")
+async def mes():
+    return {"status": "ok"}
