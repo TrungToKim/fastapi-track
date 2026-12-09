@@ -1,0 +1,73 @@
+[project]
+name = "fastapi-track"
+version = "0.1.0"
+description = "DevTrail FastAPI track: practice tasks, one folder per task in tasks/."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic==1.20.1",
+    "asyncpg==0.32.0",
+    "cryptography==50.0.2",
+    "fastapi==0.162.7",
+    "httpx==0.28.1",
+    "pwdlib[argon2]==0.3.1",
+    "pydantic-settings==2.16.3",
+    "pyjwt[crypto]==2.15.1",
+    "python-multipart==0.0.33",
+    "sqlalchemy[asyncio]==2.1.8",
+    "uvicorn==0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    # coverage is pytest-cov's engine, pinned here so `uv lock` doesn't pick a release days old.
+    "coverage==7.17.3",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "pytest-cov==7.1.0",
+    # Parses YAML in tests (CI workflows, Compose files).
+    "pyyaml==6.0.3",
+    "ruff==0.17.5",
+]
+
+# `uv run task <task-id>` runs one task's tests; `uv run task` runs every task.
+[project.scripts]
+task = "scripts.test_task:main"
+
+[build-system]
+requires = ["uv_build==0.13.8"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# The only installed module is scripts/ (the task runner). Task code is never installed: pytest imports it from
+# tasks/<task-id>/.
+module-name = "scripts"
+module-root = ""
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
+
+[tool.coverage.run]
+# `uv run pytest tasks/<task-id> --cov=app`. SQLAlchemy's async layer runs your queries in greenlets: without
+# "greenlet" here, coverage reports many lines that run after a database call as missed.
+concurrency = ["thread", "greenlet"]
+branch = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+# Every task imports its own code as `app` (tasks/<task-id>/app/).
+known-first-party = ["app"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true

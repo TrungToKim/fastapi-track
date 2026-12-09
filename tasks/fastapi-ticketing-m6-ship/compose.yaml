@@ -1,0 +1,27 @@
+# TODO: db, a one-shot migrate step and the app, started in the right order (README, "compose.yaml").
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ticketly
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ticketly-local-only}
+      POSTGRES_DB: ticketly
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticketly -d ticketly"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ticketly:${POSTGRES_PASSWORD:-ticketly-local-only}@db:5432/ticketly
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
+volumes:
+  db-data:

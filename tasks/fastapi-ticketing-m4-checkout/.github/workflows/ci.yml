@@ -1,0 +1,48 @@
+# Ticketly CI: lint, type check and test against a real PostgreSQL on every push and pull request.
+# GitHub runs only the workflows in the repo root's .github/workflows/: copy this file there to turn
+# it on for your fastapi-track repo (or keep it here when Ticketly lives in a repo of its own).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  TASK_DIR: tasks/fastapi-ticketing-m4-checkout
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: devtrail
+          POSTGRES_PASSWORD: devtrail
+          POSTGRES_DB: devtrail
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U devtrail -d devtrail"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql+asyncpg://devtrail:devtrail@127.0.0.1:5434/devtrail
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - name: Install the locked dependencies
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check "$TASK_DIR"
+      - name: Format
+        run: uv run ruff format --check "$TASK_DIR"
+      - name: Type check
+        run: uv run mypy "$TASK_DIR/app"
+      - name: Tests
+        run: uv run pytest "$TASK_DIR" -p no:cacheprovider

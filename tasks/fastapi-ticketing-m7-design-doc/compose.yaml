@@ -1,0 +1,58 @@
+# docker compose up --build : db, then migrate (once), then app.
+# JWT_SECRET comes from your shell or an .env file next to this one (never committed).
+x-app: &app
+  build: .
+  environment: &app-env
+    DATABASE_URL: postgresql+asyncpg://ticketly:${POSTGRES_PASSWORD:-ticketly-local-only}@db:5432/ticketly
+    JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to 32+ random characters}
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ticketly
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ticketly-local-only}
+      POSTGRES_DB: ticketly
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticketly -d ticketly"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    <<: *app
+    environment:
+      <<: *app-env
+      DRAIN_SECONDS: "2"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    init: true
+    # drain 2 s + Uvicorn's --timeout-graceful-shutdown 5 s, with room to spare
+    stop_grace_period: 10s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  db-data:
+  uploads:
